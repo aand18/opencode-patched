@@ -1,3 +1,8 @@
+> **ARCHIVED (2026-11-28):** evaluation of off-the-shelf session-search options that
+> preceded Engram's adoption on this box; Engram superseded it, and its file:line
+> citations are pinned to the v1 `packages/opencode` layout. Original text below,
+> unmodified.
+
 # Eval: giving the opencode agent a fast way to search past sessions
 
 Date: 2026-08-28

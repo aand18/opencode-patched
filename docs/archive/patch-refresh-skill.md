@@ -1,3 +1,10 @@
+> **ARCHIVED (2026-11-28):** was `.opencode/skills/patch-refresh.md`, an auto-loadable
+> skill for the v1 patch-refresh flow, moved out of the skill loader because its router
+> can fire it at agents and it points at `~/projects/opencode-cached` (does not exist on
+> this box) and at long-dropped patches (`caching`, `vim`). The v1 record:
+> `docs/archive/v1-patch-stack.md` + `patches/apply.sh` header. Original text below,
+> unmodified.
+
 # Skill: patch-refresh
 
 Guidance for refreshing the opencode patch stack when upstream releases a new version.

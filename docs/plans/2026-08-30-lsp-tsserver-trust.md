@@ -1,3 +1,6 @@
+> Note (2026-11-28): code citations are pinned to opencode v1.18.21 — re-verify the
+> paths against the v2 tree before following them.
+
 # Future patch: `lsp-tsserver-trust`
 
 Status: planned — research + implement, not in the patch stack.
