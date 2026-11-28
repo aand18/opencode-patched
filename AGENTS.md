@@ -17,7 +17,7 @@
 **After build:**
 1. Stage the build output under a versioned name — the durable copy that survives later tag moves and forms the rollback pool: `cp opencode-src/packages/cli/dist/cli-linux-x64/bin/opencode ~/.opencode/bin/opencode-v{VERSION}-{CHANNEL}-{TIMESTAMP}` (naming above; timestamp from `--version` output).
 2. Backup database with sqlite online backup API (plain `cp` MISSES the WAL tail — verified 2026-08-09: cp-backed .bak was 50 messages/12 min stale while live db is in WAL mode): `sqlite3 ~/.local/share/opencode/opencode.db ".backup $HOME/.local/share/opencode/opencode.db.bak.{TIMESTAMP}"` (note: sqlite3 does NOT expand `~` in the .backup target; use `$HOME` or absolute path)
-   Each upgrade leaves a full snapshot next to the DB (~4.9 GB as of 2026-11-28). Trimming them is a manual step, not script logic: keep the newest 3, confirm the live `opencode.db`/`-wal` are not in the candidate list, check `fuser` for open handles, then remove.
+   Each upgrade leaves a full snapshot next to the DB (~4.9 GB as of 2026-11-28). Never delete a snapshot unless the user explicitly asks for it in the current session; when they do, the removal is a manual step, not script logic: keep the newest 3, confirm the live `opencode.db`/`-wal` are not in the candidate list, check `fuser` for open handles, then remove.
 
 **Dev (v2 source, no build):** `bun run dev` (server from source), `bun run dev:vite` / `dev:web` (web app) — scripts in root `package.json`. The `dev:live` scripts wire `OPENCODE_PASSWORD` and `--server` from the running service.
 
