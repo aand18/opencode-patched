@@ -1,3 +1,11 @@
+> **ARCHIVED (2026-11-27/28):** v1-era runbook, last substantially edited at v1.18.32
+> (commit cb1477d24). The tree moved to v2 on 2026-10-25; following this literally fails
+> at the first build command (packages/opencode is gone in v2; channel prod no longer
+> exists; binary names/paths changed; the swap itself is owned by scripts/upgrade-prod.sh,
+> the check command by tests/upgrade-prod/run.sh). For v2 flow see AGENTS.md; for the
+> v1 patch-stack details see docs/archive/v1-patch-stack.md. Audit:
+> /tmp/opencode/upgrade-doc-audit.md (29 findings). Original text below, unmodified.
+
 # Upgrade Procedure: Latest opencode + Latest opencode-patches
 
 > **Date:** 2026-08-10. Procedure validated end-to-end on 2026-08-09 (v1.18.3 →

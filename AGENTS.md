@@ -17,7 +17,7 @@
 **After build:**
 1. Copy binary to `~/.opencode/bin/` with versioned name: `cp opencode-src/packages/opencode/dist/opencode-linux-x64/bin/opencode ~/.opencode/bin/opencode-v{VERSION}-patched-{CHANNEL}-{TIMESTAMP}` (e.g., `opencode-v1.18.3-patched-prod-202607251625`). `{CHANNEL}` matches `OPENCODE_CHANNEL` env var (e.g., `prod`). Get timestamp from `--version` output.
 2. Backup database with sqlite online backup API (plain `cp` MISSES the WAL tail — verified 2026-08-09: cp-backed .bak was 50 messages/12 min stale while live db is in WAL mode): `sqlite3 ~/.local/share/opencode/opencode.db ".backup $HOME/.local/share/opencode/opencode.db.bak.{TIMESTAMP}"` (note: sqlite3 does NOT expand `~` in the .backup target; use `$HOME` or absolute path)
-   Each upgrade leaves a full snapshot next to the DB (~4.4 GB as of 2026-10-25). Trimming them is a manual step, not script logic: keep the newest 3, confirm the live `opencode.db`/`-wal` are not in the candidate list, check `fuser` for open handles, then remove. 30 stale snapshots pruned 2026-10-25 (119 GB).
+   Each upgrade leaves a full snapshot next to the DB (~4.9 GB as of 2026-11-28). Trimming them is a manual step, not script logic: keep the newest 3, confirm the live `opencode.db`/`-wal` are not in the candidate list, check `fuser` for open handles, then remove. 30 stale snapshots pruned 2026-10-25 (119 GB).
 
 **Dev (v2 source, no build):** `bun run dev` from the repo root runs `bun run --cwd packages/cli src/index.ts`; `bun run dev:vite` for the web app, `bun run dev:web` for `packages/app`. The `dev:live` scripts wire `OPENCODE_PASSWORD` and `--server` from the running service.
 
@@ -28,12 +28,16 @@
 
 **Workflows:**
 
-Full step-by-step runbook (fetch tag → apply → rebase → build → install → backup
-→ align fork → docs → commit): `docs/plans/2026-08-10-upgrade-procedure-opencode-and-patches.md`.
+v2 release roll-forward (the flow prod runs today): look up the newest tag (Remotes
+above) → fetch into opencode-src → **Build (v2)** below → `bash tests/upgrade-prod/run.sh`
+(add `RUN_SWAP_E2E=1` before shipping any change to the swap path) → swap with
+`scripts/upgrade-prod.sh` (next section). The v1-era step-by-step runbook (build →
+install → patch-stack align/rebase) is archived:
+`docs/archive/2026-08-10-upgrade-procedure-opencode-and-patches.md`.
 
 Swapping the **running prod binary** (:4096) without a manual restart: `scripts/upgrade-prod.sh <new-binary> --model <providerID/modelID>`.
 - Verifies before prod is touched: a dev instance on a DB copy, running with prod's captured env, must answer a real PONG round-trip on `--model`. Then health + PONG on the relaunched prod; any failure after prod stops restores the DB backup and relaunches the previous binary.
-- `--check-only` runs the cheap preflight (binary version, artifact refresh, caller-model check, prod health, model-present) and stops before the DB copy / dev instance — use it first; the full `--dry-run` costs a 4.4 GB DB copy.
+- `--check-only` runs the cheap preflight (binary version, artifact refresh, caller-model check, prod health, model-present) and stops before the DB copy / dev instance — use it first; the full `--dry-run` costs a ~4.9 GB DB copy.
 - The swap moves `:4096` only. The `:49374` `serve --service` daemon keeps the binary it started with and hosts **only** the sessions attached to it — on this box nothing is attached; prod sessions ride :4096, so kill it freely; respawns take the PATH symlink (e2e-tested 2026-11-19: a client-style `opencode serve --service` respawn via PATH bound :49374 on the v2.3.2 binary, registered it, and answered `/api/info`). Which server your own session rides is read from ancestry: `readlink /proc/$PPID/exe` walked up to a listener pid from `ss -tlnpH` — the process on this box, where the doc names only the mechanism. It re-registers (SIGTERM→respawn, terminating attached clients) only when a newer-version client triggers `Service.stop`+`ensure` — a human-side restart in a quiet window. Details: `docs/research/autoupdate-mechanism.md`. Closing the version skew promptly matters: migrations from the new build are shared through the same `opencode.db`.
 - On verified success step 8 repoints `~/.opencode/bin/opencode` → the new binary (`--path-symlink <path>` overrides; empty disables). `~/.local/bin/opencode` → that symlink is the PATH entry client respawns resolve; timestamped binaries are never removed by the script.
 - At boot, prod is started by the **systemd user unit** `opencode-prod.service` (linger enabled; WSL `systemd=true`): `ExecStart=%h/.opencode/bin/opencode serve --hostname 0.0.0.0 --port 4096`, secrets from `~/.config/opencode/prod.env` (0600), `Restart=no` — during a swap the script SIGTERMs the server, and systemd must not respawn an unverified build; the unit takes over again at the next boot. Verified by isolated clone on :4121 (exe=resolved symlink, api version match) 2026-11-23. For any manual start, go through the `~/.opencode/bin/opencode` symlink — a versioned filename in shell history left prod on v2.2.6 from Nov 21 until the Nov 23 swap.
