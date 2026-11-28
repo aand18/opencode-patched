@@ -7,6 +7,8 @@
 
 **CRITICAL:** Default bash workdir is `/home/dev/opencode-patched` (patches repo). All opencode-src git commands MUST use `workdir="/home/dev/opencode-patched/opencode-src"` to avoid accidentally resetting the wrong repo.
 
+**Pre-build gate (v2):** build only on a clean source tree. Before building, confirm the tag with `git -C opencode-src describe --tags` and that `git -C opencode-src status --porcelain` is empty. A dirty tree (typically `bun.lock`, which the prior build's `bun install` rewrites) means the output is not a faithful build of the tag — restore it (`git -C opencode-src restore <path>`) so the status is empty, then build.
+
 **Build (v2 — what prod runs, vanilla):** `OPENCODE_VERSION=<X.Y.Z> OPENCODE_CHANNEL=latest bun run --cwd packages/cli build --single` — both vars are required; the version number is never pinned here, look it up: target tag from origin (above), live prod binary via `readlink /proc/$(ss -tlnpH | grep -oP ':4096\s.*pid=\K[0-9]+' | head -1)/exe`, tree via `git -C opencode-src describe --tags`.
 - v2 restructure: the package is `packages/cli` (`@opencode/cli`), not `packages/opencode`; output is `packages/cli/dist/cli-linux-x64/bin/opencode` (the target name uses `cli` where v1 used `opencode`). Layout verified 2026-10-05; build flags live in `packages/cli/script/build.ts`.
 - v2 needs bun `^packageManager` (root `package.json`; 1.4.4 since v2.1.4) — an older host bun hard-fails `packages/script`. Host bun is 1.4.4 (since Nov 2026); if it ever falls behind, `npm i --prefix /tmp/bun144 bun@<ver>` and PATH-prepend for the install + build only. After a tag move, run `bun install` with that bun version before the first v2 build — `node_modules`/`dist` lag the checkout, and build.ts spawns `bun install` itself.
