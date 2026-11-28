@@ -17,7 +17,7 @@ Tag lookup → vanilla build (`packages/cli`, `--single`) → versioned staging 
 `~/.opencode/bin/` → DB `.backup` → `bash tests/upgrade-prod/run.sh` → swap with
 `scripts/upgrade-prod.sh` (real model round-trip on a DB copy is the gate before prod
 is touched). `AGENTS.md` is the authority for every command, invariant, and gotcha;
-`scripts/upgrade-prod.sh --help` owns the swap flow. This README restates no commands.
+`scripts/upgrade-prod.sh --help` owns the swap flow.
 
 ## Repo layout
 

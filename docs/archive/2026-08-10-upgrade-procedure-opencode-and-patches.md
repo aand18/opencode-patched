@@ -3,8 +3,8 @@
 > at the first build command (packages/opencode is gone in v2; channel prod no longer
 > exists; binary names/paths changed; the swap itself is owned by scripts/upgrade-prod.sh,
 > the check command by tests/upgrade-prod/run.sh). For v2 flow see AGENTS.md; for the
-> v1 patch-stack details see docs/archive/v1-patch-stack.md. Audit:
-> /tmp/opencode/upgrade-doc-audit.md (29 findings). Original text below, unmodified.
+> v1 patch-stack details see docs/archive/v1-patch-stack.md. Audit (2026-11-28, 29
+> findings): verdict "not safe to follow". Original text below, unmodified.
 
 # Upgrade Procedure: Latest opencode + Latest opencode-patches
 
