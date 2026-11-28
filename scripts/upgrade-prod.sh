@@ -250,9 +250,24 @@ on_signal() {
 }
 
 trap on_signal INT TERM
-trap 'rc=$?; cleanup; if $ROLLBACK_DONE; then v=rolled-back; elif (( rc == 0 )); then v=ok; else v=failed; fi; log "VERDICT: $v new=${NEW_VERSION:-${NEW_VERSION_ACTUAL:-}} pid=${NEW_PID:-${PROD_PID:-}} phase=${PHASE}"; exit $rc' EXIT
+trap 'rc=$?; if $ROLLBACK_DONE; then v=rolled-back; elif (( rc == 0 )); then v=ok; else v=failed; fi; case "$PHASE" in prod-stopped|prod-launched|verified) if ! $DRY_RUN && ! $CHECK_ONLY && [[ -n "${OPENCODE_SESSION_ID:-}" && "$PROD_PORT" == "4096" ]]; then resume_caller_session "$v"; fi ;; esac; cleanup; log "VERDICT: $v new=${NEW_VERSION:-${NEW_VERSION_ACTUAL:-}} pid=${NEW_PID:-${PROD_PID:-}} phase=${PHASE}"; exit $rc' EXIT
 
 # ---------- helpers ----------
+resume_caller_session() {
+  # A plain `opencode serve` successor does NOT run the boot-time restart sweep
+  # (that path is service/embedded only), so a session that rode :4096 and was
+  # cut when prod was stopped stays halted in the DB. Re-drive it the way the
+  # sweep does: admit a synthetic notice and wake the loop, so the SAME turn
+  # continues from reloaded history — no operator prompt. Best-effort: it never
+  # changes the swap verdict or the captured exit code.
+  local v="$1"
+  [[ -n "${TMP_DIR:-}" && -f "${TMP_DIR:-/nonexistent}/probe.py" ]] || return 0
+  local msg="[upgrade-prod] The server restarted during the prod swap (VERDICT=$v). Continue the turn you were cut off on: read the 'VERDICT:' line and the last ~20 lines of ${LOG_FILE:-/tmp/upgrade-prod.log}, then report the outcome to the operator. Do not start another swap."
+  log "Re-driving caller session $OPENCODE_SESSION_ID so it resumes and reports (best-effort)..."
+  python3 "$TMP_DIR/probe.py" synthetic "http://127.0.0.1:$PROD_PORT" "$PROD_ENV_FILE" 30 "$OPENCODE_SESSION_ID" "$msg" "${PROD_CWD:-}" 30 2>&1 | tee -a "$LOG_FILE" \
+    || log "WARN: could not re-drive caller session (operator may need to prompt it)"
+}
+
 find_listener() {
   local port=$1
   ss -tlnpH 2>/dev/null | grep -oP ":$port\s.*pid=\K[0-9]+" | head -1 || true
@@ -500,6 +515,39 @@ def main():
             return 0
         print(f"model-present: missing ({provider}/{model} not among {len(models)} models)")
         return 1
+
+    if mode == "synthetic":
+        # Re-drive a session left halted when its server was replaced: admit a
+        # synthetic (model-visible, not user-typed) notice and wake the loop, so
+        # the SAME turn continues from reloaded history. This is what the managed
+        # boot sweep does internally (packages/core/src/session/synthetic.ts:47);
+        # a plain `serve` successor never runs that sweep, so the swap script
+        # calls it here. POST returns once admitted — we do not wait for the
+        # resumed turn to finish (the woken agent reads the per-run log itself).
+        session_id = sys.argv[5]
+        text = sys.argv[6]
+        cwd = sys.argv[7] if len(sys.argv) > 7 else ""
+        ready_budget = float(sys.argv[8]) if len(sys.argv) > 8 else 30.0
+        query = "?" + urllib.parse.urlencode({"directory": cwd}) if cwd else ""
+        deadline = time.time() + ready_budget
+        last = "no attempt"
+        while time.time() < deadline:
+            try:
+                api.call("GET", "/api/info", timeout=10)
+                break
+            except (urllib.error.HTTPError, urllib.error.URLError, OSError) as err:
+                last = f"{type(err).__name__}: {err}"
+            time.sleep(2)
+        else:
+            print(f"synthetic: server not answering within {ready_budget}s ({last})")
+            return 1
+        try:
+            api.call("POST", f"/api/session/{session_id}/synthetic" + query, {"text": text}, timeout=20)
+        except (urllib.error.HTTPError, urllib.error.URLError, OSError) as err:
+            print(f"synthetic: {type(err).__name__}: {err}")
+            return 1
+        print(f"synthetic: admitted to session {session_id}")
+        return 0
 
     provider, model, text, cwd = sys.argv[5], sys.argv[6], sys.argv[7], sys.argv[8]
     ready_budget = float(sys.argv[9]) if len(sys.argv) > 9 else 90.0

@@ -14,7 +14,9 @@
 #   RUN_SWAP_E2E=1 bash tests/upgrade-prod/run.sh
 # adds the expensive group: the end-to-end swap rehearsal on a copy of the real
 # DB (step 8 symlink ownership, argv[0] canonicalization, the WAL-tail proof and
-# the real-prod dry-run) and the rollback/restore-path case. Cost, measured
+# the real-prod dry-run), the rollback/restore-path case, and the synthetic
+# post-swap re-drive (probe.py `synthetic` -> the primitive that resumes the
+# agent's own halted session after a plain-serve restart, no operator prompt). Cost, measured
 # 2026-11-28: ~19.5 GB written — exactly ONE .backup of the prod DB (4.88 GB)
 # plus the three copies the script itself performs while swapping and probing
 # (dev DB, pre-swap backup, the prod dry-run's dev DB). Do not run it in a loop.
@@ -77,7 +79,7 @@ if [[ "${RUN_SWAP_E2E:-0}" == "1" ]]; then
   # (READY_TIMEOUT, not a flag) can be starved by a long generation elsewhere on
   # that box. If only this step fails with "server not ready within 90.0s",
   # re-run it alone in a quieter window before reading anything into it.
-  for c in case-swap-e2e.sh case-rollback.sh; do
+  for c in case-swap-e2e.sh case-rollback.sh case-synthetic.sh; do
     echo "-- $c --"
     "tests/upgrade-prod/$c"
   done
