@@ -21,7 +21,7 @@
 
 **Dev (v2 source, no build):** `bun run dev` (server from source), `bun run dev:vite` / `dev:web` (web app) — scripts in root `package.json`. The `dev:live` scripts wire `OPENCODE_PASSWORD` and `--server` from the running service.
 
-**v1 patch stack (obsolete; archived 2026-11-27):** `patches/apply.sh` header is the source of truth for patch set, apply order, dependency constraints, and dropped patches. Build/dev/roll-forward/align/patch-order/UI-toggle details: `docs/archive/v1-patch-stack.md`; the v1-era step-by-step runbook: `docs/archive/2026-08-10-upgrade-procedure-opencode-and-patches.md`; `README.md` has the same info summarized.
+**v1 patch stack (obsolete; archived 2026-11-27):** `patches/apply.sh` header is the source of truth for patch set, apply order, dependency constraints, and dropped patches. Build/dev/roll-forward/align/patch-order/UI-toggle details + the former README patch record: `docs/archive/v1-patch-stack.md`; the v1-era step-by-step runbook: `docs/archive/2026-08-10-upgrade-procedure-opencode-and-patches.md`.
 
 **Workflows — v2 release roll-forward (the flow prod runs today):** look up the newest tag (Remotes above) → fetch into opencode-src → **Build (v2)** above → stage per **After build** → `bash tests/upgrade-prod/run.sh` (`RUN_SWAP_E2E=1` before shipping any change to the swap path) → swap with `scripts/upgrade-prod.sh` (next section).
 

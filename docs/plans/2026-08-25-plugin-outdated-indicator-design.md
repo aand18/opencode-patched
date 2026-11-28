@@ -162,7 +162,8 @@ Patch #29, order-independent (touches no files used by other patches):
 4. `packages/app/src/components/status-popover-body.tsx`
 5. app i18n locale files (new keys; English source copy)
 
-Register in `patches/apply.sh` header + `PATCH_NAMES` + README table (independence
+Register in `patches/apply.sh` header + `PATCH_NAMES` + the README patch record in
+`docs/archive/v1-patch-stack.md` (independence
 + file mapping). Fresh-clone apply must be 29/29.
 
 ## Maintainability (roll-forward friendliness)
@@ -213,7 +214,7 @@ Mitigations:
    **before** cutting the patch (house workflow): row layout at 600px, dot color,
    clickable URL, dropdown open/select/pending states.
 4. Cut patch, register, fresh-clone verify, build + install per
-   `docs/plans/2026-08-10-upgrade-procedure-opencode-and-patches.md`.
+   `docs/archive/2026-08-10-upgrade-procedure-opencode-and-patches.md`.
 
 ## Edge cases
 
