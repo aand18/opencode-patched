@@ -417,6 +417,33 @@ def wait_ready(api, query, budget):
     raise RuntimeError(f"server not ready within {budget}s ({last})")
 
 
+def wait_for_model(api, query, provider, model, budget):
+    """Poll /api/model until the specific provider/model is present.
+
+    Custom (plugin/config-contributed) providers merge into the model list
+    *after* the built-in catalog on a cold Location — the server answers with
+    what is loaded now (opencode "Plugin Loading": lists may be partial; a
+    one-shot client must wait for the entry it needs). wait_ready() returns on
+    the first non-empty list, which is the catalog-only snapshot, so the gate
+    model can be missing for the first ~1-2s. Poll for the exact entry instead."""
+    deadline = time.time() + budget
+    last = "no attempt"
+    seen = 0
+    while time.time() < deadline:
+        try:
+            data = api.call("GET", "/api/model" + query, timeout=20).get("data") or []
+            seen = len(data)
+            if any(m.get("providerID") == provider and m.get("modelID", m.get("id")) == model for m in data):
+                return data
+            last = f"{seen} models, {provider}/{model} not yet present"
+        except urllib.error.HTTPError as err:
+            last = f"HTTP {err.code}"
+        except (urllib.error.URLError, OSError) as err:
+            last = str(err)
+        time.sleep(2)
+    raise RuntimeError(f"{provider}/{model} not served within {budget}s ({last})")
+
+
 def main():
     mode, base, env_file, timeout = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
     env = read_env(env_file)
@@ -463,7 +490,7 @@ def main():
         ready_budget = float(sys.argv[8]) if len(sys.argv) > 8 else 90.0
         query = "?" + urllib.parse.urlencode({"directory": cwd}) if cwd else ""
         try:
-            models = wait_ready(api, query, ready_budget)
+            models = wait_for_model(api, query, provider, model, ready_budget)
         except (urllib.error.HTTPError, urllib.error.URLError, OSError, RuntimeError) as err:
             print(f"model-present: {err}")
             return 1
@@ -479,7 +506,7 @@ def main():
     query = "?" + urllib.parse.urlencode({"directory": cwd}) if cwd else ""
     session_id = None
     try:
-        models = wait_ready(api, query, ready_budget)
+        models = wait_for_model(api, query, provider, model, ready_budget)
         wanted = [
             m
             for m in models
