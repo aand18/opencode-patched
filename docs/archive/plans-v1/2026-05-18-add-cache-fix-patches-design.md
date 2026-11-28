@@ -1,3 +1,9 @@
+> **ARCHIVED (2026-11-28):** v1-era cache-economics forensics (the patches it fed,
+> upstream #25367/#25100, were dropped; code anchors point at the v1 `packages/opencode`
+> layout). Kept as the problem statement behind the still-pending measured cache-economics
+> pass. The v1 flow that produced it: `docs/archive/v1-patch-stack.md`. Original text
+> below, unmodified.
+
 # Design: Add three prompt-cache cost-reduction patches to opencode-patched
 
 > **For Claude:** This is the **design** doc. The companion execution plan is

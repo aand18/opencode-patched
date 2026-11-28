@@ -1,3 +1,7 @@
+> **ARCHIVED (2026-11-28):** companion design to
+> `2026-05-18-add-cache-fix-patches-design.md` (same archive header applies: v1 anchors,
+> dropped patches, durable problem statement). Original text below, unmodified.
+
 # Cache-Aligned Compaction Design
 
 Date: 2026-05-19

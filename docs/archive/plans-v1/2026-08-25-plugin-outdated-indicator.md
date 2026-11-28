@@ -1,3 +1,9 @@
+> **ARCHIVED (2026-11-28):** execution plan for v1 patch #29 (plugin outdated
+> indicator), shipped 2026-08; v1 is obsolete (tree on vanilla v2 since 2026-10-25). The
+> design doc survives in `docs/plans/` as a bench fixture
+> (`bench/mtp-kv/`). `README table` references below now resolve to the README patch
+> record in `docs/archive/v1-patch-stack.md`. Original text below, unmodified.
+
 # Plugin outdated indicator + live version switching — Implementation Plan (patch #29)
 
 **Spec:** `docs/plans/2026-08-25-plugin-outdated-indicator-design.md` (commit c7ee7b4db)
